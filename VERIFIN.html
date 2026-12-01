@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VERIFIN Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#f4f6f9;color:#1d2735}
+button{cursor:pointer}
+.hidden{display:none!important}
+.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth-card{width:100%;max-width:420px;background:white;padding:32px;border-radius:16px;border:1px solid #e4e9f0}
+.brand{font-size:24px;font-weight:bold;color:#2866d5}
+.auth-card h1{margin:25px 0 8px}
+.auth-card p{color:#718096;font-size:14px;margin-bottom:20px}
+.field{margin:15px 0}
+.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:7px}
+.field input,.field select{width:100%;padding:12px;border:1px solid #dce3eb;border-radius:8px;outline:none}
+.field input:focus{border-color:#2866d5}
+.btn{padding:11px 15px;border:none;border-radius:8px;font-size:13px;font-weight:bold}
+.primary{background:#2866d5;color:white}
+.secondary{background:#eef2f7;color:#243247}
+.full{width:100%}
+.auth-foot{margin-top:18px;font-size:13px;text-align:center}
+.auth-foot a{color:#2866d5;cursor:pointer;font-weight:bold}
+.sidebar{width:230px;background:white;border-right:1px solid #e4e9f0;position:fixed;height:100vh;padding:22px 14px}
+.sidebar .brand{margin-bottom:28px}
+.nav-link{width:100%;text-align:left;padding:12px;border:none;border-radius:8px;background:transparent;color:#647286;margin-bottom:5px}
+.nav-link:hover,.nav-link.active{background:#edf4ff;color:#2866d5}
+.main{margin-left:230px;padding:25px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin:20px 0}
+.card{background:white;border:1px solid #e4e9f0;border-radius:12px;padding:18px}
+.card p{color:#718096;font-size:13px}
+.card h2{margin:12px 0;font-size:25px}
+.panel{background:white;border:1px solid #e4e9f0;border-radius:12px;padding:20px;margin:15px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.section{margin-top:25px}
+.section h2{margin-bottom:15px}
+textarea{width:100%;min-height:170px;padding:12px;border:1px solid #dce3eb;border-radius:8px;resize:vertical}
+.drop{border:2px dashed #cbd6e4;padding:35px 15px;text-align:center;border-radius:10px;background:#f9fbfd}
+.drop p{margin:12px 0;color:#718096}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{padding:11px;border-bottom:1px solid #e4e9f0;text-align:left;font-size:13px}
+th{color:#718096}
+input,select{padding:10px;border:1px solid #dce3eb;border-radius:8px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.totalbox{max-width:300px;margin-left:auto;margin-top:15px}
+.totalbox div{display:flex;justify-content:space-between;padding:7px}
+.toast{position:fixed;bottom:20px;right:20px;background:#253348;color:white;padding:12px 18px;border-radius:8px;z-index:999}
+.validation{padding:12px;margin:8px 0;border-radius:8px;font-size:13px}
+.good{background:#effaf3}
+.warn{background:#fff6ed}
+.bad{background:#fff1f2}
+@media(max-width:950px){.cards{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+@media(max-width:650px){
+.sidebar{width:60px;padding:12px 5px}
+.sidebar .brand{font-size:15px;text-align:center}
+.nav-link{text-align:center;font-size:11px;padding:12px 3px}
+.main{margin-left:60px;padding:12px}
+.cards{gap:8px}
+.card{padding:12px}
+.card h2{font-size:20px}
+.formgrid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN / SIGNUP -->
+<div id="authScreen" class="auth-wrap">
+<div class="auth-card">
+<div class="brand">VERIFIN</div>
+<h1 id="authTitle">Welcome Back</h1>
+<p id="authDescription">Login to your financial workspace.</p>
+
+<form id="authForm">
+<div class="field hidden" id="nameField">
+<label>Full Name</label>
+<input id="fullName" placeholder="Enter your name">
+</div>
+
+<div class="field">
+<label>Email</label>
+<input id="email" type="email" required placeholder="Enter email">
+</div>
+
+<div class="field">
+<label>Password</label>
+<input id="password" type="password" required minlength="6" placeholder="Enter password">
+</div>
+
+<button class="btn primary full" id="authButton" type="submit">Login</button>
+</form>
+
+<div class="auth-foot" id="authSwitch">
+Don't have an account? <a onclick="toggleAuth()">Sign Up</a>
+</div>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="appScreen" class="hidden">
+
+<aside class="sidebar">
+<div class="brand">VERIFIN</div>
+
+<button class="nav-link active" onclick="showPage('overview',this)">▦ Overview</button>
+<button class="nav-link" onclick="showPage('scanner',this)">▤ Document Scanner</button>
+<button class="nav-link" onclick="showPage('billing',this)">₹ Smart Billing</button>
+<button class="nav-link" onclick="showPage('insights',this)">◉ Insights</button>
+<button class="nav-link" onclick="showPage('reports',this)">▥ Reports</button>
+<button class="nav-link" onclick="logout()">↪ Logout</button>
+</aside>
+
+<main class="main">
+<div class="topbar">
+<h3 id="pageTitle">Overview</h3>
+<span id="welcomeUser">Welcome!</span>
+</div>
+
+<!-- OVERVIEW -->
+<section id="overview" class="page">
+<h1>Financial Overview</h1>
+<p>Manage documents and billing in one place.</p>
+
+<div class="cards">
+<div class="card"><p>Documents Processed</p><h2 id="docCount">0</h2></div>
+<div class="card"><p>Verified Documents</p><h2 id="verifiedCount">0</h2></div>
+<div class="card"><p>Issues Found</p><h2 id="issueCount">0</h2></div>
+<div class="card"><p>Billing Total</p><h2 id="billingCount">₹0</h2></div>
+</div>
+
+<div class="grid2">
+<div class="panel"><h3>Monthly Activity</h3><canvas id="activityChart"></canvas></div>
+<div class="panel"><h3>Document Distribution</h3><canvas id="distributionChart"></canvas></div>
+</div>
+</section>
+
+<!-- SCANNER -->
+<section id="scanner" class="page section hidden">
+<h2>Document Scanner</h2>
+<p>Upload PDF or image and extract invoice information.</p>
+
+<div class="grid2">
+<div class="panel">
+<div class="drop" id="dropZone">
+<h3>Upload your document</h3>
+<p>PDF, JPG, PNG supported</p>
+<input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg">
+<p id="fileName">No file selected</p>
+</div>
+
+<div class="actions">
+<button class="btn primary" onclick="scanDocument()">Analyze Document</button>
+<button class="btn secondary" onclick="resetScanner()">Reset</button>
+</div>
+<p id="scanStatus"></p>
+</div>
+
+<div class="panel">
+<h3>Extracted Text</h3>
+<textarea id="extractedText" placeholder="Extracted text will appear here..."></textarea>
+<div class="actions"><button class="btn secondary" onclick="copyText()">Copy Text</button></div>
+</div>
+</div>
+
+<div class="grid2">
+<div class="panel">
+<h3>Validation Results</h3>
+<div id="validationResults">No document analyzed yet.</div>
+</div>
+
+<div class="panel">
+<h3>Suggested Correction</h3>
+<p id="suggestion">Suggestions will appear here.</p>
+<button class="btn secondary" onclick="applySuggestion()" id="fixButton" disabled>Apply to Preview</button>
+</div>
+</div>
+</section>
+
+<!-- BILLING -->
+<section id="billing" class="page section hidden">
+<h2>Smart Billing</h2>
+<p>Create invoice and calculate GST automatically.</p>
+
+<div class="grid2">
+<div class="panel">
+<h3>Invoice Details</h3>
+
+<div class="field"><label>Customer Name</label><input id="customer" placeholder="Customer name"></div>
+<div class="field"><label>Invoice Number</label><input id="invoiceNo" placeholder="INV-001"></div>
+<div class="field"><label>Item Name</label><input id="itemName" placeholder="Product name"></div>
+<div class="field"><label>Price (₹)</label><input id="price" type="number" min="0" placeholder="Price"></div>
+<div class="field"><label>Quantity</label><input id="quantity" type="number" min="1" value="1"></div>
+
+<div class="field">
+<label>GST Rate</label>
+<select id="gst">
+<option value="0">0%</option>
+<option value="5">5%</option>
+<option value="12">12%</option>
+<option value="18" selected>18%</option>
+<option value="28">28%</option>
+</select>
+</div>
+
+<div class="field"><label>Discount (₹)</label><input id="discount" type="number" min="0" value="0"></div>
+<button class="btn primary full" onclick="addItem()">Add Item</button>
+</div>
+
+<div class="panel">
+<h3>Invoice Preview</h3>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead>
+<tbody id="billTable"><tr><td colspan="5">No items added.</td></tr></tbody>
+</table>
+</div>
+
+<div class="totalbox">
+<div><span>Subtotal</span><b id="subtotal">₹0.00</b></div>
+<div><span>Discount</span><b id="discountTotal">₹0.00</b></div>
+<div><span>GST</span><b id="gstTotal">₹0.00</b></div>
+<div><strong>Grand Total</strong><strong id="grandTotal">₹0.00</strong></div>
+</div>
+
+<div class="actions">
+<button class="btn primary" onclick="printInvoice()">Print / Save PDF</button>
+<button class="btn secondary" onclick="clearInvoice()">Clear</button>
+</div>
+</div>
+</section>
+
+<!-- INSIGHTS -->
+<section id="insights" class="page section hidden">
+<h2>Insights</h2>
+<div class="grid2">
+<div class="panel"><h3>Document Validation</h3><p>Checks invoice number, date, GST and total amount.</p></div>
+<div class="panel"><h3>Billing Analysis</h3><p>Calculate subtotal, discounts, tax and invoice total.</p></div>
+<div class="panel"><h3>Arithmetic Check</h3><p>Compare subtotal plus GST against the total amount.</p></div>
+<div class="panel"><h3>Document Review</h3><p>Review extracted data before using it in official records.</p></div>
+</div>
+</section>
+
+<!-- REPORTS -->
+<section id="reports" class="page section hidden">
+<h2>Reports</h2>
+<div class="panel">
+<h3>Export Workspace Report</h3>
+<p style="margin:15px 0">Download your document checks and invoice summary.</p>
+<button class="btn primary" onclick="exportReport()">Download Report</button>
+</div>
+</section>
+
+</main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+let signupMode=false;
+let selectedFile=null;
+let invoiceItems=[];
+let scannedText="";
+let documentCount=0;
+let verifiedCount=0;
+let issuesCount=0;
+let lastChecks=[];
+let correction=null;
+let activityChart=null;
+let distributionChart=null;
+
+const $=id=>document.getElementById(id);
+
+// Toast message
+function notify(message){
+const t=$("toast");
+t.textContent=message;
+t.classList.remove("hidden");
+clearTimeout(window.toastTimer);
+window.toastTimer=setTimeout(()=>t.classList.add("hidden"),2500);
+}
+
+// ---------------- LOGIN ----------------
+function getAccounts(){
+try{return JSON.parse(localStorage.getItem("verifinAccounts")||"[]")}
+catch{return []}
+}
+
+function toggleAuth(){
+signupMode=!signupMode;
+$("authTitle").textContent=signupMode?"Create Account":"Welcome Back";
+$("authDescription").textContent=signupMode?"Create your workspace account.":"Login to your financial workspace.";
+$("nameField").classList.toggle("hidden",!signupMode);
+$("authButton").textContent=signupMode?"Sign Up":"Login";
+$("authSwitch").innerHTML=signupMode
+?'Already have an account? <a onclick="toggleAuth()">Login</a>'
+:'Don’t have an account? <a onclick="toggleAuth()">Sign Up</a>';
+}
+
+$("authForm").addEventListener("submit",function(e){
+e.preventDefault();
+const email=$("email").value.trim().toLowerCase();
+const password=$("password").value;
+let accounts=getAccounts();
+
+if(signupMode){
+const name=$("fullName").value.trim();
+if(!name){notify("Enter your name.");return}
+if(accounts.some(a=>a.email===email)){notify("Account already exists.");return}
+accounts.push({name,email,password});
+localStorage.setItem("verifinAccounts",JSON.stringify(accounts));
+openDashboard(name,email);
+notify("Account created!");
+}else{
+const account=accounts.find(a=>a.email===email&&a.password===password);
+if(!account){notify("Incorrect email or password.");return}
+openDashboard(account.name,account.email);
+}
+});
+
+function openDashboard(name,email){
+localStorage.setItem("verifinSession",JSON.stringify({name,email}));
+$("authScreen").classList.add("hidden");
+$("appScreen").classList.remove("hidden");
+$("welcomeUser").textContent="Welcome, "+name;
+showPage("overview");
+drawCharts();
+}
+
+function logout(){
+localStorage.removeItem("verifinSession");
+$("appScreen").classList.add("hidden");
+$("authScreen").classList.remove("hidden");
+$("authForm").reset();
+signupMode=true;
+toggleAuth();
+toggleAuth();
+}
+
+window.addEventListener("load",()=>{
+const session=JSON.parse(localStorage.getItem("verifinSession")||"null");
+if(session)openDashboard(session.name,session.email);
+});
+
+// ---------------- NAVIGATION ----------------
+function showPage(page,button){
+document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+$(page).classList.remove("hidden");
+document.querySelectorAll(".nav-link").forEach(b=>b.classList.remove("active"));
+if(button)button.classList.add("active");
+else{
+const nav=[...document.querySelectorAll(".nav-link")].find(b=>b.getAttribute("onclick")?.includes(page));
+if(nav)nav.classList.add("active");
+}
+$("pageTitle").textContent=page.charAt(0).toUpperCase()+page.slice(1);
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+// ---------------- CHARTS ----------------
+function drawCharts(){
+if(typeof Chart==="undefined")return;
+if(activityChart)activityChart.destroy();
+if(distributionChart)distributionChart.destroy();
+
+activityChart=new Chart($("activityChart"),{
+type:"line",
+data:{
+labels:["Jan","Feb","Mar","Apr","May","Jun"],
+datasets:[{
+label:"Documents",
+data:[5,8,7,12,15,18],
+borderColor:"#2866d5",
+backgroundColor:"#e5efff",
+fill:true,
+tension:.3
+}]
+},
+options:{responsive:true,plugins:{legend:{display:false}}}
+});
+
+distributionChart=new Chart($("distributionChart"),{
+type:"doughnut",
+data:{
+labels:["Invoices","Receipts","Other"],
+datasets:[{
+data:[60,25,15],
+backgroundColor:["#2866d5","#69a9e0","#b8c8dc"]
+}]
+},
+options:{responsive:true}
+});
+}
+
+// ---------------- UPLOAD ----------------
+$("fileInput").addEventListener("change",e=>chooseFile(e.target.files[0]));
+
+function chooseFile(file){
+if(!file)return;
+if(file.size>15*1024*1024){notify("File must be below 15 MB.");return}
+if(!/\.(pdf|png|jpg|jpeg)$/i.test(file.name)){notify("Choose a PDF or image.");return}
+selectedFile=file;
+$("fileName").textContent=file.name;
+$("scanStatus").textContent="File ready.";
+}
+
+$("dropZone").addEventListener("dragover",e=>e.preventDefault());
+$("dropZone").addEventListener("drop",e=>{
+e.preventDefault();
+chooseFile(e.dataTransfer.files[0]);
+});
+
+async function scanDocument(){
+if(!selectedFile){notify("Choose a document first.");return}
+$("scanStatus").textContent="Analyzing...";
+
+try{
+let text=/\.pdf$/i.test(selectedFile.name)
+?await readPDF(selectedFile)
+:await readImage(selectedFile);
+
+scannedText=text;
+$("extractedText").value=text;
+
+const result=validateDocument(text);
+showChecks(result.checks);
+
+documentCount++;
+issuesCount+=result.issues;
+if(result.issues===0)verifiedCount++;
+updateStats();
+
+$("scanStatus").textContent="Analysis completed.";
+notify("Document scanned!");
+}catch(err){
+console.error(err);
+$("scanStatus").textContent="Error: "+err.message;
+notify("Could not process file.");
+}
+}
+
+async function readImage(file){
+const result=await Tesseract.recognize(file,"eng");
+return result.data.text;
+}
+
+async function readPDF(file){
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+let text="";
+
+for(let i=1;i<=pdf.numPages;i++){
+const page=await pdf.getPage(i);
+const content=await page.getTextContent();
+text+=content.items.map(item=>item.str).join(" ")+"\n";
+}
+
+if(text.trim().length>10)return text;
+
+// Scanned PDF fallback: OCR first page
+const page=await pdf.getPage(1);
+const viewport=page.getViewport({scale:1.5});
+const canvas=document.createElement("canvas");
+const ctx=canvas.getContext("2d");
+canvas.width=viewport.width;
+canvas.height=viewport.height;
+await page.render({canvasContext:ctx,viewport}).promise;
+const ocr=await Tesseract.recognize(canvas,"eng");
+return ocr.data.text;
+}
+
+// ---------------- VALIDATION ----------------
+function validateDocument(text){
+const checks=[];
+let issues=0;
+
+function add(ok,title,detail){
+checks.push({ok,title,detail});
+if(!ok)issues++;
+}
+
+const invoice=/invoice\s*(no|number|#)?/i.test(text);
+const date=/\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/.test(text);
+const gstin=/GSTIN/i.test(text);
+
+const subtotalMatch=text.match(/(?:subtotal|sub total|taxable value)\s*[:₹ ]*\s*([\d,.]+)/i);
+const gstMatch=text.match(/(?:gst|tax amount|total tax)\s*[:₹ ]*\s*([\d,.]+)/i);
+const totalMatch=text.match(/(?:grand total|total amount|amount due|total)\s*[:₹ ]*\s*([\d,.]+)/i);
+
+add(invoice,"Invoice number",invoice?"Invoice label found.":"Invoice label not found.");
+add(date,"Date",date?"Date detected.":"Date not detected.");
+add(gstin,"GSTIN",gstin?"GSTIN label detected.":"GSTIN label not detected.");
+add(!!subtotalMatch,"Subtotal",subtotalMatch?"Subtotal amount found.":"Subtotal not detected.");
+add(!!gstMatch,"GST amount",gstMatch?"GST amount found.":"GST not detected.");
+add(!!totalMatch,"Total",totalMatch?"Total found.":"Total not detected.");
+
+correction=null;
+$("fixButton").disabled=true;
+
+if(subtotalMatch&&gstMatch&&totalMatch){
+const subtotal=parseFloat(subtotalMatch[1].replace(/,/g,""));
+const tax=parseFloat(gstMatch[1].replace(/,/g,""));
+const total=parseFloat(totalMatch[1].replace(/,/g,""));
+const calculated=subtotal+tax;
+
+if(Math.abs(calculated-total)>1){
+add(false,"Calculation mismatch","Subtotal + GST = ₹"+calculated.toFixed(2)+", detected total = ₹"+total.toFixed(2));
+correction={old:total,new:calculated};
+$("suggestion").textContent="Detected total ₹"+total.toFixed(2)+". Calculated amount ₹"+calculated.toFixed(2)+". Review it.";
+$("fixButton").disabled=false;
+}else{
+add(true,"Arithmetic check","Subtotal and GST match total.");
+$("suggestion").textContent="No arithmetic correction suggested.";
+}
+}else{
+$("suggestion").textContent="Not enough amounts for calculation.";
+}
+
+return{checks,issues};
+}
+
+function showChecks(checks){
+lastChecks=checks;
+const container=$("validationResults");
+container.innerHTML="";
+
+checks.forEach(check=>{
+const div=document.createElement("div");
+div.className="validation "+(check.ok?"good":"warn");
+const title=document.createElement("b");
+title.textContent=(check.ok?"✓ ":"⚠ ")+check.title;
+const detail=document.createElement("p");
+detail.textContent=check.detail;
+div.append(title,detail);
+container.appendChild(div);
+});
+}
+
+function applySuggestion(){
+if(!correction)return;
+const text=$("extractedText").value;
+const updated=text.replace(String(correction.old),correction.new.toFixed(2));
+if(updated===text){notify("Amount not found in preview.");return}
+$("extractedText").value=updated;
+notify("Preview updated.");
+}
+
+function resetScanner(){
+selectedFile=null;
+scannedText="";
+correction=null;
+$("fileInput").value="";
+$("fileName").textContent="No file selected";
+$("scanStatus").textContent="";
+$("extractedText").value="";
+$("validationResults").innerHTML="No document analyzed yet.";
+$("suggestion").textContent="Suggestions will appear here.";
+$("fixButton").disabled=true;
+notify("Scanner reset.");
+}
+
+async function copyText(){
+const text=$("extractedText").value;
+if(!text){notify("No text to copy.");return}
+try{
+await navigator.clipboard.writeText(text);
+notify("Copied!");
+}catch{
+$("extractedText").select();
+notify("Select and copy manually.");
+}
+}
+
+// ---------------- BILLING ----------------
+function addItem(){
+const name=$("itemName").value.trim();
+const price=Number($("price").value);
+const qty=Number($("quantity").value);
+const rate=Number($("gst").value);
+const discount=Number($("discount").value||0);
+
+if(!name||price<=0||qty<=0){notify("Enter valid item, price and quantity.");return}
+if(discount<0||discount>price*qty){notify("Invalid discount.");return}
+
+const taxable=price*qty-discount;
+const tax=taxable*rate/100;
+
+invoiceItems.push({name,price,qty,rate,discount,tax,total:taxable+tax});
+
+$("itemName").value="";
+$("price").value="";
+$("quantity").value=1;
+$("discount").value=0;
+
+renderInvoice();
+notify("Item added.");
+}
+
+function renderInvoice(){
+const tbody=$("billTable");
+tbody.innerHTML="";
+
+if(invoiceItems.length===0){
+tbody.innerHTML="<tr><td colspan='5'>No items added.</td></tr>";
+}
+
+invoiceItems.forEach((item,index)=>{
+const tr=document.createElement("tr");
+const name=document.createElement("td");
+name.textContent=item.name;
+const qty=document.createElement("td");
+qty.textContent=item.qty;
+const price=document.createElement("td");
+price.textContent=money(item.price);
+const total=document.createElement("td");
+total.textContent=money(item.total);
+const action=document.createElement("td");
+const button=document.createElement("button");
+button.textContent="Remove";
+button.style.color="#d9485f";
+button.style.border="none";
+button.style.background="transparent";
+button.onclick=()=>removeItem(index);
+action.appendChild(button);
+tr.append(name,qty,price,total,action);
+tbody.appendChild(tr);
+});
+
+const subtotal=invoiceItems.reduce((s,i)=>s+i.price*i.qty,0);
+const discount=invoiceItems.reduce((s,i)=>s+i.discount,0);
+const gstTotal=invoiceItems.reduce((s,i)=>s+i.tax,0);
+const total=invoiceItems.reduce((s,i)=>s+i.total,0);
+
+$("subtotal").textContent=money(subtotal);
+$("discountTotal").textContent=money(discount);
+$("gstTotal").textContent=money(gstTotal);
+$("grandTotal").textContent=money(total);
+$("billingCount").textContent=money(total);
+}
+
+function removeItem(index){
+invoiceItems.splice(index,1);
+renderInvoice();
+notify("Item removed.");
+}
+
+function money(value){
+return "₹"+Number(value).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function clearInvoice(){
+invoiceItems=[];
+renderInvoice();
+notify("Invoice cleared.");
+}
+
+function printInvoice(){
+if(!invoiceItems.length){notify("Add items first.");return}
+
+const popup=window.open("","_blank");
+if(!popup){notify("Allow popups to print.");return}
+
+const rows=invoiceItems.map(item=>`
+<tr>
+<td>${escapeHTML(item.name)}</td>
+<td>${item.qty}</td>
+<td>${money(item.price)}</td>
+<td>${item.rate}%</td>
+<td>${money(item.total)}</td>
+</tr>`).join("");
+
+popup.document.write(`
+<html><head><title>VERIFIN Invoice</title>
+<style>
+body{font-family:Arial;padding:30px}
+table{width:100%;border-collapse:collapse;margin-top:20px}
+th,td{padding:10px;border:1px solid #ddd;text-align:left}
+</style></head><body>
+<h1>VERIFIN Invoice</h1>
+<p>Invoice: ${escapeHTML($("invoiceNo").value||"Invoice")}</p>
+<p>Customer: ${escapeHTML($("customer").value||"Customer")}</p>
+<table><tr><th>Item</th><th>Qty</th><th>Price</th><th>GST</th><th>Total</th></tr>
+${rows}</table>
+<h3>Subtotal: ${$("subtotal").textContent}</h3>
+<h3>Discount: ${$("discountTotal").textContent}</h3>
+<h3>GST: ${$("gstTotal").textContent}</h3>
+<h2>Total: ${$("grandTotal").textContent}</h2>
+<script>window.onload=()=>window.print();<\/script>
+</body></html>`);
+popup.document.close();
+}
+
+function escapeHTML(text){
+return String(text).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+// ---------------- REPORT ----------------
+function exportReport(){
+const lines=[
+"VERIFIN REPORT",
+"Documents Processed: "+documentCount,
+"Verified Documents: "+verifiedCount,
+"Issues Found: "+issuesCount,
+"Billing Total: "+$("grandTotal").textContent,
+"",
+"EXTRACTED TEXT:",
+scannedText||"No document scanned.",
+"",
+"VALIDATION:"
+];
+
+lastChecks.forEach(c=>lines.push(c.title+": "+c.detail));
+lines.push("","INVOICE ITEMS:");
+
+invoiceItems.forEach(i=>lines.push(
+i.name+" | Qty: "+i.qty+" | Price: "+money(i.price)+" | GST: "+i.rate+"% | Total: "+money(i.total)
+));
+
+const blob=new Blob([lines.join("\n")],{type:"text/plain"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="VERIFIN_Report.txt";
+a.click();
+URL.revokeObjectURL(url);
+notify("Report downloaded.");
+}
+
+function updateStats(){
+$("docCount").textContent=documentCount;
+$("verifiedCount").textContent=verifiedCount;
+$("issueCount").textContent=issuesCount;
+}
+
+// Login session restore
+try{
+const session=JSON.parse(localStorage.getItem("verifinSession")||"null");
+if(session)openDashboard(session.name,session.email);
+}catch(e){console.log(e)}
+</script>
+</body>
+</html>
